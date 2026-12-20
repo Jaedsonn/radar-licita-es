@@ -69,7 +69,7 @@ A 12 por minuto, cabem 17.280 chamadas por dia. Estimativas com os volumes acima
 
 Reler a janela de hoje a cada 30 minutos e buscar os itens custa até cerca de 1.200 chamadas por dia na Bahia, 7% da cota.
 
-Como a API é a única fonte (ADR 006), o histórico de preços cresce a partir da coleta. Recuperar um ano da Bahia custaria perto de 56 dias de cota inteira. Se essa carga for feita, ela usa só a cota que sobrar.
+Como a API é a única fonte (decisão 6 da seção 8), o histórico de preços cresce a partir da coleta. Recuperar um ano da Bahia custaria perto de 56 dias de cota inteira. Se essa carga for feita, ela usa só a cota que sobrar.
 
 ## 3. Arquitetura
 
@@ -107,9 +107,9 @@ flowchart LR
 | `precos` | Valores homologados e resumos | `item_resultados`, `precos_mensais` | global |
 | `comum` | Outbox, streams, relógio e normalizador de texto | `outbox` | — |
 
-São 28 tabelas. Cada módulo mantém portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/` e `api.py`.
+São 28 tabelas. O código de cada módulo fica em `src/radar/<modulo>/`, com portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/`, `api.py` (rotas HTTP) e `publico.py` (o que os outros módulos podem usar).
 
-**Regra de fronteira:** um módulo só usa outro pela interface pública dele, nunca pelas tabelas. O `import-linter` no CI reprova quem quebrar a regra. É isso que permite separar um módulo em serviço depois, se surgir motivo.
+**Regra de fronteira:** um módulo só usa outro pelo `publico.py` dele, nunca pelas tabelas. A exceção é `comum`, que todos usam. O `import-linter` no CI reprova o import proibido, e a [revisão de PR](revisao-de-pr.md) procura o que ele não enxerga, como SQL em tabela de outro módulo. É isso que permite separar um módulo em serviço depois, se surgir motivo.
 
 ### Stack
 
@@ -202,7 +202,7 @@ Corpo assinado com HMAC e horário, tentativas com espera crescente, desativaç�
 | RNF02 | No máximo 12 chamadas por minuto ao PNCP, somando os processos | Métrica de chamadas |
 | RNF03 | Busca com p95 abaixo de 200 ms, com 100 mil editais e 50 pessoas simultâneas | Teste de carga |
 | RNF04 | Queda do PNCP não derruba a busca nem o quadro | Teste com o PNCP simulado fora do ar |
-| RNF05 | Nenhum CPF gravado em claro | Teste no coletor de resultados |
+| RNF05 | Nenhum CPF gravado em claro, nem no JSON de `documentos_brutos` | Teste no coletor de resultados |
 | RNF06 | Nenhum dado de uma organização aparece para outra | Teste automático em todas as rotas |
 
 As metas do RNF01 e do RNF03 são ponto de partida. Ajuste depois da primeira medição.
@@ -213,7 +213,7 @@ Cada fase termina com algo que roda e com um critério objetivo. **A primeira ve
 
 | Fase | Entrega | Pronta quando |
 |---|---|---|
-| **0. Fundação** | Repositório, Compose, CI, ADRs 001 a 006, uma rota de saúde e uma migração | O CI passa com lint, tipos, testes e regra de fronteira |
+| **0. Fundação** | Repositório, Compose, CI, uma rota de saúde e uma migração | O CI passa com lint, tipos, testes e regra de fronteira |
 | **1. Coletor e catálogo** | RF01 a RF05 | Uma semana da Bahia sincronizada duas vezes, com queda forçada no meio, bate com o total da API |
 | **2. Busca pública** | RF06, RF07 e publicação na internet | O teste de busca acha ao menos 95% em editais e consultas não usados no ajuste |
 | **3. Perfis e alertas** | RF08 a RF12 | Uma pessoa real recebe alertas por uma semana e diz quais serviram |
@@ -231,16 +231,18 @@ As métricas do coletor nascem na fase 1. A fase 6 junta tudo em um painel e tes
 
 ## 8. Decisões e premissas
 
-### ADRs a escrever na fase 0
+### Decisões
 
-| ADR | Decisão | Alternativa descartada | Motivo |
+Esta tabela é o registro das decisões do projeto. Quem muda uma delas atualiza a linha no mesmo PR.
+
+| # | Decisão | Alternativa descartada | Motivo |
 |---|---|---|---|
-| 001 | Monólito modular com três processos | Um serviço por módulo, como no veriditi | Projeto de uma pessoa; menos rede e publicação mais simples |
-| 002 | Sincronizar por janela, da última página para a primeira | Paginar para frente | Medição 4 |
-| 003 | `FULLTEXT` em texto normalizado | Elasticsearch ou busca semântica | O MySQL bastou no teste e não adiciona um servidor |
-| 004 | Cruzar perfis com índice em memória | Uma consulta por perfil | Devolve o motivo do alerta e testa sem banco |
-| 005 | Agendamentos em tabela do MySQL | `arq` | Medição 11; a outbox já usa a mesma técnica |
-| 006 | API do PNCP como única fonte | Arquivos do [Compras.gov.br](https://repositorio.dados.gov.br/seges/comprasgov/pncp/LEIAME.md), [Base dos Dados](https://basedosdados.org/dataset/81d89c04-120e-4b7d-aae0-41428f199811) e [painel do PNCP](https://www.gov.br/pncp/pt-br/acesso-a-informacao/painel-pncp-em-numeros/exportar-dados) | Só ela está completa e em dia. De 956 editais da Bahia em uma semana, o Compras.gov.br tinha 109; a cópia gratuita da Base dos Dados para em 24/03/2026; o painel não exporta objeto, prazo nem itens |
+| 1 | Monólito modular com três processos | Um serviço por módulo, como no veriditi | Projeto de uma pessoa; menos rede e publicação mais simples |
+| 2 | Sincronizar por janela, da última página para a primeira | Paginar para frente | Medição 4 |
+| 3 | `FULLTEXT` em texto normalizado | Elasticsearch ou busca semântica | O MySQL bastou no teste e não adiciona um servidor |
+| 4 | Cruzar perfis com índice em memória | Uma consulta por perfil | Devolve o motivo do alerta e testa sem banco |
+| 5 | Agendamentos em tabela do MySQL | `arq` | Medição 11; a outbox já usa a mesma técnica |
+| 6 | API do PNCP como única fonte | Arquivos do [Compras.gov.br](https://repositorio.dados.gov.br/seges/comprasgov/pncp/LEIAME.md), [Base dos Dados](https://basedosdados.org/dataset/81d89c04-120e-4b7d-aae0-41428f199811) e [painel do PNCP](https://www.gov.br/pncp/pt-br/acesso-a-informacao/painel-pncp-em-numeros/exportar-dados) | Só ela está completa e em dia. De 956 editais da Bahia em uma semana, o Compras.gov.br tinha 109; a cópia gratuita da Base dos Dados para em 24/03/2026; o painel não exporta objeto, prazo nem itens |
 
 ### Premissas que você pode mudar
 

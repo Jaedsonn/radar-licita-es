@@ -1,0 +1,53 @@
+# Confere o título, o nome da branch e o destino de cada PR. O guia das regras é o CONTRIBUTING.md.
+name: PR
+
+on:
+  pull_request:
+    # `edited` entra porque corrigir o título ou o destino não cria commit.
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  titulo-e-branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conferir título, branch e destino
+        env:
+          # Quem abre o PR escolhe estes textos. Vindos de `env`, o shell só os lê;
+          # escritos direto no `run`, ele os executaria.
+          TITULO: ${{ github.event.pull_request.title }}
+          ORIGEM: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          LC_ALL: C # em outros idiomas, `a-z` também aceita letra com acento
+        run: |
+          titulo_certo='^(feat|fix|refactor|perf|test|docs|build|ci|chore)(\([a-z0-9-]+\))?!?: [^ ]'
+          reprovado=0
+
+          reprovar() {
+            echo "::error title=$1::$2 Veja o CONTRIBUTING.md."
+            reprovado=1
+          }
+
+          if [[ ! $TITULO =~ $titulo_certo ]]; then
+            reprovar 'Título fora do padrão' \
+              'Use "tipo(módulo): descrição", como "feat(coletor): retoma a janela (RF02)".'
+          fi
+
+          if [[ $ORIGEM == main || $ORIGEM =~ ^(feature|bugfix|docs|chore)/[a-z0-9.-]+$ ]]; then
+            destino_certo=develop
+          elif [[ $ORIGEM =~ ^(release|hotfix)/[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            destino_certo=main
+          else
+            destino_certo=
+          fi
+
+          if [[ -z $destino_certo ]]; then
+            reprovar 'Nome de branch fora do padrão' \
+              'Use um nome como feature/rf02-retomada ou release/0.1.0 e abra outro PR: renomear a branch fecha este.'
+          elif [[ $DESTINO != "$destino_certo" ]]; then
+            reprovar 'Destino errado' "$ORIGEM vai para $destino_certo. Troque o destino na página do PR."
+          fi
+
+          exit "$reprovado"
