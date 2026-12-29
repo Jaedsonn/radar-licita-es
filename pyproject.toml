@@ -24,4 +24,40 @@ dev = [
     "pydantic-settings>=2.16.4",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    "import-linter>=2.18"
 ]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "radar"
+
+[tool.importlinter]
+root_package = "radar"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Um módulo so usa outro pelo publico.py"
+type = "independence"
+modules = [
+    "radar.alertas",
+    "radar.auth",
+    "radar.catalogo",
+    "radar.coletor",
+    "radar.notificacoes",
+    "radar.participacao",
+    "radar.precos",
+]
+ignored_imports = ["radar.** -> radar.*.publico"]
+unmatched_ignored_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+name = "Dominio, portas e casos de uso não conhecem infraestrutura"
+type = "forbidden"
+source_modules = ["radar.*.domin", "radar.*.ports", "radar.*.use_cases"]
+forbidden_modules = ["fastapi", "httpx", "pymysql", "sqlalchemy", "structlog"]
+ignored_imports = ["radar.** -> radar.*.publico"]
+unmatched_ignored_imports_alerting = "none"
+
