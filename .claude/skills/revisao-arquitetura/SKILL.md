@@ -51,7 +51,9 @@ O `import-linter` já pega import proibido. O trabalho aqui é achar o que um im
 # alertas/adapters/mysql.py
 
 # Errado (ARQ-01): contratacoes é do catalogo
-consulta = text("SELECT a.id, c.objeto FROM alertas a JOIN contratacoes c ON c.id = a.contratacao_id")
+consulta = text(
+    "SELECT a.id, c.objeto FROM alertas a JOIN contratacoes c ON c.id = a.contratacao_id"
+)
 
 # Certo: cada módulo lê o que é seu, e o outro é chamado uma vez só
 alertas = await self._alertas_do_perfil(perfil_id)

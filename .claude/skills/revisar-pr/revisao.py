@@ -54,9 +54,7 @@ CAMPOS_DO_ACHADO = {
 }
 RESULTADOS = ("confirmado", "derrubado", "incerto")
 
-CAMPOS_DO_PR = (
-    "number,title,body,state,isCrossRepository,baseRefName,headRefName,headRefOid,statusCheckRollup"
-)
+CAMPOS_DO_PR = "number,title,body,state,isCrossRepository,baseRefName,headRefName,headRefOid,statusCheckRollup"
 COMMITS_REVISADOS = """
 query($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
@@ -109,13 +107,22 @@ def consultar_pr(referencia: str | None) -> Dados:
 def enviar(caminho: str, dados: Dados) -> str:
     endereco = f"repos/{{owner}}/{{repo}}/{caminho}"
     return executar(
-        "gh", "api", endereco, "--method", "POST", "--input", "-", entrada=json.dumps(dados)
+        "gh",
+        "api",
+        endereco,
+        "--method",
+        "POST",
+        "--input",
+        "-",
+        entrada=json.dumps(dados),
     )
 
 
 def gravar(arquivo: Path, dados: Any) -> None:
     arquivo.parent.mkdir(parents=True, exist_ok=True)
-    arquivo.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    arquivo.write_text(
+        json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def ler(arquivo: Path, se_faltar: str) -> Any:
@@ -138,7 +145,9 @@ def ler_lista(arquivo: Path, nome: str) -> list[Dados]:
     itens = ler_resposta(arquivo).get(nome)
     if not isinstance(itens, list) or not all(isinstance(item, dict) for item in itens):
         raise Recusa(f"`{arquivo.name}` não tem a lista `{nome}` no formato pedido")
-    return [{campo: sem_escape(valor) for campo, valor in item.items()} for item in itens]
+    return [
+        {campo: sem_escape(valor) for campo, valor in item.items()} for item in itens
+    ]
 
 
 def sem_escape(valor: Any) -> Any:
@@ -154,7 +163,9 @@ def abrir(referencia: str | None) -> tuple[Path, Dados]:
     digitado = (referencia or "").lstrip("#")
     numero = int(digitado) if digitado.isdigit() else consultar_pr(referencia)["number"]
     pasta = pasta_do_pr(numero)
-    return pasta, ler(pasta / "estado.json", f"o PR {numero} não foi preparado: rode `preparar`")
+    return pasta, ler(
+        pasta / "estado.json", f"o PR {numero} não foi preparado: rode `preparar`"
+    )
 
 
 # --- Preparar -----------------------------------------------------------------------------
@@ -169,7 +180,9 @@ def preparar(referencia: str | None) -> None:
     )
     if impedimentos:
         raise Recusa(
-            "\n- ".join([f"o PR {pr['number']} não pode ser revisado agora:", *impedimentos])
+            "\n- ".join(
+                [f"o PR {pr['number']} não pode ser revisado agora:", *impedimentos]
+            )
         )
 
     inicio = inicio_do_diff(pr)
@@ -189,13 +202,19 @@ def preparar(referencia: str | None) -> None:
 
     print(f"PR {pr['number']} preparado.")
     print(f"Pasta: {pasta.relative_to(RAIZ)}")
-    print(f"Frentes: {', '.join(estado['frentes']) or 'nenhuma, os arquivos não pedem revisão'}")
+    print(
+        f"Frentes: {', '.join(estado['frentes']) or 'nenhuma, os arquivos não pedem revisão'}"
+    )
     for aviso in estado["avisos"]:
         print(f"Aviso: {aviso}")
 
 
-def listar_impedimentos(pr: Dados, commit_local: str, mudancas_locais: str) -> list[str]:
-    reprovados = [nome_do_check(check) for check in checks_do_ci(pr) if not passou(check)]
+def listar_impedimentos(
+    pr: Dados, commit_local: str, mudancas_locais: str
+) -> list[str]:
+    reprovados = [
+        nome_do_check(check) for check in checks_do_ci(pr) if not passou(check)
+    ]
     return os_que_valem(
         [
             (pr["state"] != "OPEN", "ele não está aberto"),
@@ -243,13 +262,21 @@ def nome_do_check(check: Dados) -> str:
 
 def checks_do_ci(pr: Dados) -> list[Dados]:
     """Só o último resultado de cada check: rodar de novo no mesmo commit mantém o antigo."""
-    por_inicio = sorted(pr["statusCheckRollup"], key=lambda check: check.get("startedAt") or "")
-    ultimos = {(check.get("workflowName"), nome_do_check(check)): check for check in por_inicio}
+    por_inicio = sorted(
+        pr["statusCheckRollup"], key=lambda check: check.get("startedAt") or ""
+    )
+    ultimos = {
+        (check.get("workflowName"), nome_do_check(check)): check for check in por_inicio
+    }
     return [check for check in ultimos.values() if nome_do_check(check) != STATUS]
 
 
 def passou(check: Dados) -> bool:
-    return (check.get("conclusion") or check.get("state")) in {"SUCCESS", "NEUTRAL", "SKIPPED"}
+    return (check.get("conclusion") or check.get("state")) in {
+        "SUCCESS",
+        "NEUTRAL",
+        "SKIPPED",
+    }
 
 
 def e_volta_para_develop(pr: Dados) -> bool:
@@ -278,7 +305,9 @@ def inicio_do_diff(pr: Dados) -> str:
     if revisado and not git("rev-list", "--merges", f"{revisado}..HEAD"):
         return revisado
     # A branch de release nasce de develop, e o que veio de lá já foi revisado.
-    origem = "develop" if pr["headRefName"].startswith("release/") else pr["baseRefName"]
+    origem = (
+        "develop" if pr["headRefName"].startswith("release/") else pr["baseRefName"]
+    )
     git("fetch", "--quiet", "origin", origem)
     return git("merge-base", f"origin/{origem}", "HEAD")
 
@@ -290,7 +319,9 @@ def ler_diff(inicio: str) -> str:
 
 
 def contar_linhas(inicio: str) -> int:
-    contagem = git("diff", "--numstat", f"{inicio}..HEAD", "--", ".", ":(exclude)*.lock")
+    contagem = git(
+        "diff", "--numstat", f"{inicio}..HEAD", "--", ".", ":(exclude)*.lock"
+    )
     pares = re.findall(r"^(\d+)\t(\d+)\t", contagem, re.MULTILINE)
     return sum(int(novas) + int(removidas) for novas, removidas in pares)
 
@@ -364,10 +395,16 @@ def reunir_achados(pasta: Path, estado: Dados) -> list[Dados]:
         arquivo = pasta / "achados" / f"{frente}.json"
         if arquivo.exists():
             for achado in ler_achados(arquivo, frente, estado["arquivos"], no_diff):
-                unicos.setdefault((achado["regra"], achado["arquivo"], achado["linha"]), achado)
+                unicos.setdefault(
+                    (achado["regra"], achado["arquivo"], achado["linha"]), achado
+                )
     ordem = list(GRAVIDADES)
-    em_ordem = sorted(unicos.values(), key=lambda achado: ordem.index(achado["gravidade"]))
-    return [{"id": posicao, **achado} for posicao, achado in enumerate(em_ordem, start=1)]
+    em_ordem = sorted(
+        unicos.values(), key=lambda achado: ordem.index(achado["gravidade"])
+    )
+    return [
+        {"id": posicao, **achado} for posicao, achado in enumerate(em_ordem, start=1)
+    ]
 
 
 def ler_achados(
@@ -440,9 +477,7 @@ def defeito_do_achado(
     if achado["regra"] not in gravidades:
         return f"`{achado['regra']}` não é regra desta frente"
     if achado["arquivo"] not in arquivos_do_pr:
-        return (
-            f"`{achado['arquivo']}` não foi alterado pelo PR; aponte a linha que criou o problema"
-        )
+        return f"`{achado['arquivo']}` não foi alterado pelo PR; aponte a linha que criou o problema"
     return None
 
 
@@ -471,18 +506,26 @@ def relatorio(referencia: str | None) -> None:
     partes = [resumir(revisao)]
     if revisao.conversas:
         partes.append(
-            "### Para tratar\n\n" + "\n\n".join(map(redigir_com_local, revisao.conversas))
+            "### Para tratar\n\n"
+            + "\n\n".join(map(redigir_com_local, revisao.conversas))
         )
     if revisao.nits:
         partes.append(resumir_nits(revisao.nits))
     if revisao.derrubados:
-        motivos = [f"- {local(a)} [{a['regra']}]: {a['motivo']}" for a in revisao.derrubados]
-        partes.append("### Derrubados na verificação (não são publicados)\n\n" + "\n".join(motivos))
+        motivos = [
+            f"- {local(a)} [{a['regra']}]: {a['motivo']}" for a in revisao.derrubados
+        ]
+        partes.append(
+            "### Derrubados na verificação (não são publicados)\n\n"
+            + "\n".join(motivos)
+        )
     print("\n\n".join(partes))
 
 
 def montar_revisao(pasta: Path, estado: Dados) -> Revisao:
-    achados = ler(pasta / "achados.json", "os achados ainda não foram juntados: rode `juntar`")
+    achados = ler(
+        pasta / "achados.json", "os achados ainda não foram juntados: rode `juntar`"
+    )
     vereditos = ler_vereditos(pasta)
     verificaveis = [
         {**achado, **vereditos.get(achado["id"], {})}
@@ -491,7 +534,9 @@ def montar_revisao(pasta: Path, estado: Dados) -> Revisao:
     ]
     return Revisao(
         estado=estado,
-        conversas=[com_duvida(a) for a in verificaveis if a.get("resultado") != "derrubado"],
+        conversas=[
+            com_duvida(a) for a in verificaveis if a.get("resultado") != "derrubado"
+        ],
         nits=[a for a in achados if a["gravidade"] not in PRECISAM_DE_VERIFICACAO],
         derrubados=[a for a in verificaveis if a.get("resultado") == "derrubado"],
         nao_revisadas=[
@@ -503,7 +548,11 @@ def montar_revisao(pasta: Path, estado: Dados) -> Revisao:
 
 
 def com_duvida(achado: Dados) -> Dados:
-    return {**achado, "gravidade": "❓"} if achado.get("resultado") == "incerto" else achado
+    return (
+        {**achado, "gravidade": "❓"}
+        if achado.get("resultado") == "incerto"
+        else achado
+    )
 
 
 def ler_vereditos(pasta: Path) -> dict[int, Dados]:
@@ -512,8 +561,14 @@ def ler_vereditos(pasta: Path) -> dict[int, Dados]:
         for veredito in ler_lista(arquivo, "vereditos"):
             identificador, resultado = veredito.get("id"), veredito.get("resultado")
             motivo = veredito.get("motivo")
-            if not isinstance(identificador, int) or resultado not in RESULTADOS or not motivo:
-                raise Recusa(f"`{arquivo.name}` tem veredito incompleto ou inválido: {veredito}")
+            if (
+                not isinstance(identificador, int)
+                or resultado not in RESULTADOS
+                or not motivo
+            ):
+                raise Recusa(
+                    f"`{arquivo.name}` tem veredito incompleto ou inválido: {veredito}"
+                )
             vereditos[identificador] = {"resultado": resultado, "motivo": motivo}
     return vereditos
 
@@ -571,14 +626,20 @@ def publicar(referencia: str | None) -> None:
     pasta, estado = abrir(referencia)
     revisao = montar_revisao(pasta, estado)
     if consultar_pr(str(estado["pr"]))["headRefOid"] != estado["commit"]:
-        raise Recusa("o PR ganhou commit depois desta revisão. Revise de novo antes de publicar")
+        raise Recusa(
+            "o PR ganhou commit depois desta revisão. Revise de novo antes de publicar"
+        )
 
     recibo = pasta / "publicado.json"
     if not recibo.exists():  # repetir o comando não pode repetir os comentários
         linhas = linhas_do_diff(executar("gh", "pr", "diff", str(estado["pr"])))
-        resposta = enviar(f"pulls/{estado['pr']}/reviews", montar_publicacao(revisao, linhas))
+        resposta = enviar(
+            f"pulls/{estado['pr']}/reviews", montar_publicacao(revisao, linhas)
+        )
         recibo.write_text(resposta, encoding="utf-8")
-    print(f"Revisão publicada: {json.loads(recibo.read_text(encoding='utf-8')).get('html_url')}")
+    print(
+        f"Revisão publicada: {json.loads(recibo.read_text(encoding='utf-8')).get('html_url')}"
+    )
 
     if revisao.completa:
         status = {
@@ -600,7 +661,11 @@ def montar_publicacao(revisao: Revisao, linhas: dict[str, list[int]]) -> Dados:
         if linha is None:
             sem_linha.append(f"- {redigir_com_local(achado)}")
         else:
-            texto = redigir(achado) if linha == achado["linha"] else redigir_com_local(achado)
+            texto = (
+                redigir(achado)
+                if linha == achado["linha"]
+                else redigir_com_local(achado)
+            )
             por_linha.setdefault((achado["arquivo"], linha), []).append(texto)
 
     partes = [resumir(revisao)]
@@ -650,13 +715,22 @@ def linha_comentavel(achado: Dados, linhas: dict[str, list[int]]) -> int | None:
     return min(do_arquivo, key=lambda linha: abs(linha - achado["linha"]))
 
 
-COMANDOS = {"preparar": preparar, "juntar": juntar, "relatorio": relatorio, "publicar": publicar}
+COMANDOS = {
+    "preparar": preparar,
+    "juntar": juntar,
+    "relatorio": relatorio,
+    "publicar": publicar,
+}
 
 
 def main() -> None:
-    leitor = argparse.ArgumentParser(description="Parte fixa da revisão de PR do Radar.")
+    leitor = argparse.ArgumentParser(
+        description="Parte fixa da revisão de PR do Radar."
+    )
     leitor.add_argument("comando", choices=COMANDOS)
-    leitor.add_argument("pr", nargs="?", help="número do PR; sem ele, vale o da branch atual")
+    leitor.add_argument(
+        "pr", nargs="?", help="número do PR; sem ele, vale o da branch atual"
+    )
     pedido = leitor.parse_args()
     try:
         COMANDOS[pedido.comando](pedido.pr)

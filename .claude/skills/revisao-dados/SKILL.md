@@ -53,7 +53,10 @@ if novo.atualizada_em > await repo.atualizada_em(novo.numero):
 # Certo: o banco compara e grava em um passo só
 resultado = await sessao.execute(
     update(contratacoes)
-    .where(contratacoes.c.numero == novo.numero, contratacoes.c.atualizada_em < novo.atualizada_em)
+    .where(
+        contratacoes.c.numero == novo.numero,
+        contratacoes.c.atualizada_em < novo.atualizada_em,
+    )
     .values(objeto=novo.objeto, atualizada_em=novo.atualizada_em)
 )
 ```

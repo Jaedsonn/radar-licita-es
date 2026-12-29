@@ -60,9 +60,9 @@ Duas regras são cobradas pelo `lint-imports`:
 Por exemplo, em `alertas/domain.py`:
 
 ```python
-import radar.catalogo.publico   # passa
+import radar.catalogo.publico  # passa
 import radar.catalogo.adapters  # reprova: é interno do catálogo
-import sqlalchemy               # reprova: é infraestrutura
+import sqlalchemy  # reprova: é infraestrutura
 ```
 
 Os testes em [`tests/test_fronteira.py`](tests/test_fronteira.py) provam que essas regras funcionam.
