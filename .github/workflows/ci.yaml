@@ -1,0 +1,34 @@
+name: Continuos Integration
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: 3.13
+      
+      - name: Run import linter
+        run: uv run lint-imports
+      
+      - name: Run ruff linter
+        run: uv run ruff check ./src/radar
+      
+      - name: Run mypy type checker
+        run: uv run mypy .
+  
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: 3.13
+      - name: Run tests
+        run: uv run pytest -v --tb=short --disable-warnings --maxfail=5
