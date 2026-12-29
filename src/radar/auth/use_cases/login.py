@@ -1,5 +1,5 @@
-from radar.auth.domain import User
-from radar.auth.ports import UserRepository, PasswordHasher, TokenGenerator
+from radar.auth.ports import PasswordHasher, TokenGenerator, UserRepository
+
 
 class LoginUseCase:
     def __init__(self, user_repository: UserRepository, password_hasher: PasswordHasher, token_generator: TokenGenerator):

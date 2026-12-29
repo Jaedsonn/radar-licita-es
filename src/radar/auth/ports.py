@@ -1,5 +1,7 @@
 from typing import Protocol
+
 from radar.auth.domain import User
+
 
 class UserRepository(Protocol):
     def get_user_by_email(self, email: str) -> User:

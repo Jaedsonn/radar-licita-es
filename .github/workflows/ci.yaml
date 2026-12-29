@@ -1,0 +1,27 @@
+name: Continuos Integration
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.13
+      - name: Install dependencies
+        run: uv sync --frozen
+      
+      - name: Run import linter
+        run: uv run lint-imports
+      
+      - name: Run ruff linter
+        run: uv run ruff check ./src/radar
+      
+      - name: Run mypy type checker
+        run: uv run mypy .
