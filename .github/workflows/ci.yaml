@@ -1,21 +1,17 @@
 name: Continuos Integration
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v4
+      - uses: ./.github/actions/setup-python-uv
         with:
           python-version: 3.13
-      - name: Install dependencies
-        run: uv sync --frozen
       
       - name: Run import linter
         run: uv run lint-imports
@@ -25,3 +21,12 @@ jobs:
       
       - name: Run mypy type checker
         run: uv run mypy .
+  
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: 3.13
+      - name: Run tests
+        run: uv run pytest -v --tb=short --disable-warnings --maxfail
