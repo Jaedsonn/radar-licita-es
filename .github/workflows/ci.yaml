@@ -31,4 +31,4 @@ jobs:
         with:
           python-version: 3.13
       - name: Run tests
-        run: uv run pytest -v --tb=short --disable-warnings --maxfail
+        run: uv run pytest -v --tb=short --disable-warnings --maxfail=5
