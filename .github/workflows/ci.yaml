@@ -18,7 +18,7 @@ jobs:
         run: uv run lint-imports
       
       - name: Run ruff linter
-        run: uv run ruff check ./src/radar
+        run: uv run ruff check ./src/radar ./tests
       
       - name: Run mypy type checker
         run: uv run mypy .
