@@ -144,7 +144,10 @@ def revisado() -> revisao.Revisao:
             {"statusCheckRollup": [{"name": "testes", "conclusion": "FAILURE"}]},
             "CI não passou: testes",
         ),
-        ({"statusCheckRollup": [{"name": "testes", "conclusion": ""}]}, "CI não passou: testes"),
+        (
+            {"statusCheckRollup": [{"name": "testes", "conclusion": ""}]},
+            "CI não passou: testes",
+        ),
     ],
 )
 def test_recusa_pr_que_nao_da_para_revisar(github, mudanca_no_pr, motivo):
@@ -167,8 +170,16 @@ def test_recusa_commit_que_ja_foi_revisado(github):
 
 
 def test_vale_o_ultimo_resultado_de_um_check_refeito(github):
-    antigo = {"name": "titulo", "conclusion": "FAILURE", "startedAt": "2026-12-19T10:00:00Z"}
-    refeito = {"name": "titulo", "conclusion": "SUCCESS", "startedAt": "2026-12-19T10:05:00Z"}
+    antigo = {
+        "name": "titulo",
+        "conclusion": "FAILURE",
+        "startedAt": "2026-12-19T10:00:00Z",
+    }
+    refeito = {
+        "name": "titulo",
+        "conclusion": "SUCCESS",
+        "startedAt": "2026-12-19T10:05:00Z",
+    }
     github.pr = novo_pr(statusCheckRollup=[refeito, antigo])
     revisao.preparar("12")
     github.pr = novo_pr(
@@ -183,7 +194,10 @@ def test_vale_o_ultimo_resultado_de_um_check_refeito(github):
     [
         ("README.md", []),
         ("docs/plano.md", []),
-        ("src/radar/catalogo/domain.py", ["arquitetura", "seguranca", "requisitos", "qualidade"]),
+        (
+            "src/radar/catalogo/domain.py",
+            ["arquitetura", "seguranca", "requisitos", "qualidade"],
+        ),
         (SQL, list(revisao.FRENTES)),
         ("src/radar/coletor/domain.py", list(revisao.FRENTES)),
         ("migrations/versions/0004_alertas.py", list(revisao.FRENTES)),
@@ -216,7 +230,9 @@ def test_segunda_revisao_parte_do_ultimo_commit_revisado(github):
         ("hotfix/0.1.1", "main", "main"),
     ],
 )
-def test_primeira_revisao_parte_de_onde_a_branch_nasceu(github, branch, destino, origem):
+def test_primeira_revisao_parte_de_onde_a_branch_nasceu(
+    github, branch, destino, origem
+):
     revisao.inicio_do_diff(novo_pr(headRefName=branch, baseRefName=destino))
     assert github.chamadas[-1] == f"git merge-base origin/{origem} HEAD"
 
@@ -227,7 +243,12 @@ def test_primeira_revisao_parte_de_onde_a_branch_nasceu(github, branch, destino,
         ({}, SQL, 401, "401 linhas"),
         ({}, ".claude/agents/verificador.md", 400, "regras da revisão ou do CI"),
         ({}, ".github/workflows/pr.yml", 400, "regras da revisão ou do CI"),
-        ({"statusCheckRollup": [{"context": "revisao"}]}, SQL, 400, "nenhum check de CI"),
+        (
+            {"statusCheckRollup": [{"context": "revisao"}]},
+            SQL,
+            400,
+            "nenhum check de CI",
+        ),
     ],
 )
 def test_avisa_sem_impedir(mudanca_no_pr, arquivo, linhas, aviso):
@@ -272,9 +293,13 @@ class Repositorio:
         self, branch: str = "feature/rf11-aviso", destino: str = "develop"
     ) -> dict[str, Any]:
         commit = self.git("rev-parse", "HEAD")
-        self.github.pr = novo_pr(headRefName=branch, baseRefName=destino, headRefOid=commit)
+        self.github.pr = novo_pr(
+            headRefName=branch, baseRefName=destino, headRefOid=commit
+        )
         revisao.preparar("12")
-        return json.loads((revisao.pasta_do_pr(12) / "estado.json").read_text(encoding="utf-8"))
+        return json.loads(
+            (revisao.pasta_do_pr(12) / "estado.json").read_text(encoding="utf-8")
+        )
 
 
 @pytest.fixture
@@ -295,7 +320,9 @@ def test_segunda_revisao_olha_so_o_que_mudou(repositorio):
     repositorio.github.revisados = [repositorio.commitar("src/radar/alertas/domain.py")]
     repositorio.commitar("src/radar/alertas/api.py")
     assert repositorio.preparar()["arquivos"] == ["src/radar/alertas/api.py"]
-    assert "domain.py" not in (revisao.pasta_do_pr(12) / "diff.patch").read_text(encoding="utf-8")
+    assert "domain.py" not in (revisao.pasta_do_pr(12) / "diff.patch").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_merge_de_develop_nao_traz_o_trabalho_de_outro_pr(repositorio):
@@ -339,7 +366,9 @@ def test_gravidade_vem_da_tabela_da_skill(github):
     revisao.preparar("12")
     responder("dados", novo_achado(regra="DAD-07"), novo_achado(regra="DAD-01"))
     revisao.juntar("12")
-    achados = json.loads((revisao.pasta_do_pr(12) / "achados.json").read_text(encoding="utf-8"))
+    achados = json.loads(
+        (revisao.pasta_do_pr(12) / "achados.json").read_text(encoding="utf-8")
+    )
     assert [(a["id"], a["regra"], a["gravidade"]) for a in achados] == [
         (1, "DAD-01", "🔴"),
         (2, "DAD-07", "🟡"),
@@ -432,11 +461,14 @@ def test_achado_em_arquivo_apagado_pede_outra_linha(github):
 
 
 @pytest.mark.parametrize(
-    "texto", ["não achei nada", '{"achados": ', '{"outra": []}', '{"achados": ["texto"]}']
+    "texto",
+    ["não achei nada", '{"achados": ', '{"outra": []}', '{"achados": ["texto"]}'],
 )
 def test_recusa_resposta_que_nao_e_o_json_pedido(github, texto):
     revisao.preparar("12")
-    (revisao.pasta_do_pr(12) / "achados" / "dados.json").write_text(texto, encoding="utf-8")
+    (revisao.pasta_do_pr(12) / "achados" / "dados.json").write_text(
+        texto, encoding="utf-8"
+    )
     with pytest.raises(revisao.Recusa, match="dados.json"):
         revisao.juntar("12")
 
@@ -456,7 +488,11 @@ def test_divide_a_verificacao_em_lotes_de_seis(github):
     responder("dados", *[novo_achado(regra="DAD-07", linha=n) for n in range(1, 14)])
     revisao.juntar("12")
     lotes = sorted((revisao.pasta_do_pr(12) / "verificar").glob("*.json"))
-    assert [len(json.loads(lote.read_text(encoding="utf-8"))) for lote in lotes] == [6, 6, 1]
+    assert [len(json.loads(lote.read_text(encoding="utf-8"))) for lote in lotes] == [
+        6,
+        6,
+        1,
+    ]
 
 
 def test_juntar_de_novo_descarta_os_vereditos_antigos(github):
@@ -472,12 +508,16 @@ def test_juntar_de_novo_descarta_os_vereditos_antigos(github):
 def test_derrubado_sai_e_incerto_vira_duvida(github):
     revisao.preparar("12")
     responder_todas(
-        github, arquitetura=[novo_achado(linha=1), novo_achado(linha=2), novo_achado(linha=3)]
+        github,
+        arquitetura=[novo_achado(linha=1), novo_achado(linha=2), novo_achado(linha=3)],
     )
     revisao.juntar("12")
     julgar("confirmado", "derrubado", "incerto")
     resultado = revisado()
-    assert [(a["linha"], a["gravidade"]) for a in resultado.conversas] == [(1, "🔴"), (3, "❓")]
+    assert [(a["linha"], a["gravidade"]) for a in resultado.conversas] == [
+        (1, "🔴"),
+        (3, "❓"),
+    ]
     assert [a["linha"] for a in resultado.derrubados] == [2]
     assert resultado.completa
 
@@ -555,7 +595,9 @@ def test_recusa_veredito_invalido(github, veredito):
 
 def test_mostra_no_maximo_cinco_nits_e_diz_quantos_faltam(github):
     revisao.preparar("12")
-    responder_todas(github, qualidade=[novo_achado(regra="QUA-01", linha=n) for n in range(1, 9)])
+    responder_todas(
+        github, qualidade=[novo_achado(regra="QUA-01", linha=n) for n in range(1, 9)]
+    )
     revisao.juntar("12")
     texto = revisao.resumir_nits(revisado().nits)
     assert texto.count("🔵 nit") == 5
@@ -617,7 +659,9 @@ def test_nome_com_acento_nao_empresta_linhas_ao_arquivo_anterior():
 
 
 def test_decorador_citado_nao_avisa_ninguem_no_github(github):
-    preparar_publicacao(github, novo_achado(problema="A rota @router.get lê `@property` demais."))
+    preparar_publicacao(
+        github, novo_achado(problema="A rota @router.get lê `@property` demais.")
+    )
     revisao.publicar("12")
     [comentario] = github.enviados[0][1]["comments"]
     assert "@\u200brouter.get lê `@property`" in comentario["body"]

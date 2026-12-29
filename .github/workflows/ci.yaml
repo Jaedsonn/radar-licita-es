@@ -19,7 +19,10 @@ jobs:
       
       - name: Run ruff linter
         run: uv run ruff check ./src/radar ./tests
-      
+
+      - name: Run ruff format check
+        run: uv run ruff  format --check ./src/radar ./tests
+
       - name: Run mypy type checker
         run: uv run mypy .
   

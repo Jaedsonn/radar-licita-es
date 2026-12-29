@@ -44,8 +44,11 @@ O RF10 pede: "O mesmo evento duas vezes gera um alerta, que mostra os termos cas
 async def test_gera_alerta(caso_de_uso, evento):
     await caso_de_uso.executar(evento)
 
+
 # Prova o critério
-async def test_evento_repetido_gera_um_alerta_com_os_termos(caso_de_uso, repo, perfil, evento):
+async def test_evento_repetido_gera_um_alerta_com_os_termos(
+    caso_de_uso, repo, perfil, evento
+):
     await caso_de_uso.executar(evento)
     await caso_de_uso.executar(evento)
     [alerta] = await repo.listar(perfil.id)

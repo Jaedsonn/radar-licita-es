@@ -44,6 +44,7 @@ Siga o valor até a origem. O que importa é de onde ele veio, não o nome da va
 @router.get("/alertas")
 async def listar(organizacao_id: int, repo: Repo): ...
 
+
 # Certo: a organização vem da sessão
 @router.get("/alertas")
 async def listar(membro: MembroAtual, repo: Repo):

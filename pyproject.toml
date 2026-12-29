@@ -61,3 +61,7 @@ forbidden_modules = ["fastapi", "httpx", "pymysql", "sqlalchemy", "structlog"]
 ignored_imports = ["radar.** -> radar.*.publico"]
 unmatched_ignored_imports_alerting = "none"
 
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
