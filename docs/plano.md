@@ -107,7 +107,7 @@ flowchart LR
 | `precos` | Valores homologados e resumos | `item_resultados`, `precos_mensais` | global |
 | `comum` | Outbox, streams, relógio e normalizador de texto | `outbox` | — |
 
-São 28 tabelas. O código de cada módulo fica em `src/radar/<modulo>/`, com portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/`, `api.py` (rotas HTTP) e `publico.py` (o que os outros módulos podem usar).
+São 28 tabelas. O código de cada módulo fica em `src/radar/<modulo>/`, com portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/`, `api.py` (rotas HTTP), `dependencies.py` (monta os casos de uso) e `publico.py` (o que os outros módulos podem usar).
 
 **Regra de fronteira:** um módulo só usa outro pelo `publico.py` dele, nunca pelas tabelas. A exceção é `comum`, que todos usam. O `import-linter` no CI reprova o import proibido, e a [revisão de PR](revisao-de-pr.md) procura o que ele não enxerga, como SQL em tabela de outro módulo. É isso que permite separar um módulo em serviço depois, se surgir motivo.
 

@@ -5,7 +5,7 @@ from radar.auth.domain import User
 
 
 class MySQLUserRepository:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
     async def get_user_by_email(self, email: str) -> User | None:

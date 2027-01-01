@@ -2,7 +2,7 @@
 
 O Radar vigia os editais publicados no PNCP (Portal Nacional de Contratações Públicas) e avisa uma empresa pequena quando surge um compatível com o que ela vende, ou quando o prazo de um edital muda.
 
-> **Em construção.** Hoje o repositório tem a estrutura dos módulos e as regras que a protegem. Ainda não há aplicação para executar. O que vem a seguir está nas [fases do plano](docs/plano.md#7-fases).
+> **Em construção.** Hoje o repositório tem a estrutura dos módulos, as regras que a protegem e a rota de login. As tabelas ainda não têm migração, então o login não funciona com o banco recém-criado. O que vem a seguir está nas [fases do plano](docs/plano.md#7-fases).
 
 ## Preparar o ambiente
 
@@ -13,6 +13,17 @@ git clone https://github.com/Jaedsonn/radar-licita-es.git
 cd radar-licita-es
 uv sync
 ```
+
+## Rodar a API
+
+Copie o `.env.example` para `.env` e preencha o `JWT_SECRET`. Depois suba o banco e a API:
+
+```bash
+docker compose up -d
+uv run fastapi dev
+```
+
+A documentação das rotas fica em `http://127.0.0.1:8000/docs`.
 
 ## Verificar o código
 
@@ -44,12 +55,13 @@ O Radar é um monólito modular: um só projeto, dividido em módulos que não a
 Cada módulo fica em `src/radar/<modulo>/` e segue a arquitetura hexagonal. Os arquivos surgem conforme o módulo precisa deles:
 
 ```text
-publico.py    o que os outros módulos podem usar
-api.py        rotas HTTP
-domain.py     regras de negócio
-ports.py      interfaces de que os casos de uso precisam
-use_cases/    os passos de cada operação
-adapters/     implementações das portas, como o acesso ao MySQL
+publico.py       o que os outros módulos podem usar
+api.py           rotas HTTP
+dependencies.py  monta os casos de uso com os adapters reais
+domain.py        regras de negócio
+ports.py         interfaces de que os casos de uso precisam
+use_cases/       os passos de cada operação
+adapters/        implementações das portas, como o acesso ao MySQL
 ```
 
 Duas regras são cobradas pelo `lint-imports`:
