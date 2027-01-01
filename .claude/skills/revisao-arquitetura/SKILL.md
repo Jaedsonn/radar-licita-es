@@ -10,20 +10,23 @@ A arquitetura está em `docs/plano.md`, seções 3 e 8, e é requisito do projet
 O Radar é um monólito dividido em módulos. Ele só continua dividido se ninguém atravessar as divisas, e uma exceção "só desta vez" vira o caminho que todos copiam.
 
 ```text
-src/radar/<modulo>/
-  publico.py    o que os outros módulos podem usar
-  api.py        rotas HTTP
-  domain.py     regras de negócio, sem infraestrutura
-  ports.py      interfaces de que os casos de uso precisam
-  use_cases/    os passos de cada operação
-  adapters/     MySQL, Redis, PNCP, e-mail
+src/radar/main.py     entrada da api: cria o app e liga os módulos
+src/radar/shared/     configuração e banco, sem conhecer módulo nenhum
+src/radar/modules/<modulo>/
+  publico.py          o que os outros módulos podem usar
+  domain.py           regras de negócio, sem infraestrutura
+  ports.py            interfaces de que os casos de uso precisam
+  use_cases/          os passos de cada operação
+  adapters/inbound/   quem chama o módulo: rotas HTTP, agendador
+  adapters/outbound/  quem o módulo chama: MySQL, Redis, PNCP, e-mail
+  dependencies.py     monta os casos de uso com os adapters reais
 ```
 
 ## Regras
 
 | ID | Grav. | Regra |
 |---|---|---|
-| ARQ-01 | 🔴 | Um módulo só usa outro por `publico.py`, nunca pelas tabelas. A exceção é `comum`, que todos usam |
+| ARQ-01 | 🔴 | Um módulo só usa outro por `publico.py`, nunca pelas tabelas. A exceção é `shared`, que todos usam |
 | ARQ-02 | 🔴 | A dependência aponta para dentro: `domain`, `ports` e `use_cases` não conhecem banco, HTTP nem Redis |
 | ARQ-03 | 🔴 | Cada processo no seu papel: só o `coletor` chama o PNCP, a `api` não faz trabalho lento na requisição, e e-mail e webhook saem do `worker` |
 | ARQ-04 | 🔴 | Evento entre módulos passa pela outbox, nunca direto no Redis Streams |
@@ -34,9 +37,9 @@ src/radar/<modulo>/
 O `import-linter` já pega import proibido. O trabalho aqui é achar o que um import não mostra.
 
 - **ARQ-01:** consulta, `JOIN`, escrita ou chave estrangeira em tabela de outro módulo, dentro de `text()`, `Table()` ou `select()`. A tabela "Módulos" do plano diz de quem é cada tabela.
-- **ARQ-02:** regra de negócio fora do lugar, como um `if` em `adapters/` ou `api.py` que decide prazo, compatibilidade ou permissão. Também conta o tipo de infraestrutura que passa pela porta: `Row`, `AsyncSession`, `httpx.Response` ou o JSON cru do PNCP na assinatura de `ports.py`.
+- **ARQ-02:** regra de negócio fora do lugar, como um `if` em `adapters/` que decide prazo, compatibilidade ou permissão. Também conta o tipo de infraestrutura que passa pela porta: `Row`, `AsyncSession`, `httpx.Response` ou o JSON cru do PNCP na assinatura de `ports.py`.
 - **ARQ-03:** e-mail, webhook ou carga pesada dentro de uma rota. `BackgroundTasks` do FastAPI também conta, porque roda no processo da `api`.
-- **ARQ-04:** `xadd` fora de `comum` e do publicador da outbox.
+- **ARQ-04:** `xadd` fora de `shared` e do publicador da outbox.
 - **ARQ-05:** compare o PR com a tabela de decisões da seção 8 do plano. Servidor novo no Compose é o caso mais comum.
 
 ## O que não é problema
@@ -48,7 +51,7 @@ O `import-linter` já pega import proibido. O trabalho aqui é achar o que um im
 ## Exemplo
 
 ```python
-# alertas/adapters/mysql.py
+# alertas/adapters/outbound/mysql.py
 
 # Errado (ARQ-01): contratacoes é do catalogo
 consulta = text(

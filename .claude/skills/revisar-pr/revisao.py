@@ -32,7 +32,7 @@ ALVO_DE_LINHAS = 400
 COMPOSE = r"compose[^/]*\.ya?ml$"
 FRENTES = {
     "arquitetura": rf"^src/.+\.py$|^migrations/|^pyproject\.toml$|{COMPOSE}",
-    "dados": rf"^src/.+/(adapters|use_cases|coletor|comum)/|^migrations/|{COMPOSE}",
+    "dados": rf"^src/.+/(adapters|use_cases|coletor|shared)/|^migrations/|{COMPOSE}",
     "seguranca": r"^(src|migrations|\.github)/|^tests/.+\.json$|^\.env\.example$"
     rf"|^(uv\.lock|pyproject\.toml)$|Dockerfile|{COMPOSE}",
     "requisitos": r"\.py$",

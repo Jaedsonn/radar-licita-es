@@ -5,10 +5,13 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from radar.api import app
-from radar.auth.adapters.security import Argon2PasswordHasher, JwtTokenGenerator
-from radar.auth.dependencies import get_token_generator, get_user_repository
-from radar.auth.domain import User
+from radar.main import app
+from radar.modules.auth.adapters.outbound.security import (
+    Argon2PasswordHasher,
+    JwtTokenGenerator,
+)
+from radar.modules.auth.dependencies import get_token_generator, get_user_repository
+from radar.modules.auth.domain import User
 
 SEGREDO = "segredo-de-mentira-so-para-os-testes"
 VALIDADE = timedelta(minutes=30)

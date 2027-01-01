@@ -37,34 +37,48 @@ build-backend = "uv_build"
 module-name = "radar"
 
 [tool.fastapi]
-entrypoint = "radar.api:app"
+entrypoint = "radar.main:app"
 
 [tool.importlinter]
 root_package = "radar"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Um módulo so usa outro pelo publico.py"
+name = "Um módulo só usa outro pelo publico.py"
 type = "independence"
-modules = [
-    "radar.alertas",
-    "radar.auth",
-    "radar.catalogo",
-    "radar.coletor",
-    "radar.notificacoes",
-    "radar.participacao",
-    "radar.precos",
-]
-ignored_imports = ["radar.** -> radar.*.publico"]
+modules = ["radar.modules.*"]
+ignored_imports = ["radar.** -> radar.modules.*.publico"]
 unmatched_ignored_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
-name = "Dominio, portas e casos de uso não conhecem infraestrutura"
+name = "Dentro do módulo, a dependência aponta para o domínio"
+type = "layers"
+containers = ["radar.modules.*"]
+layers = [
+    "(adapters.inbound)",
+    "(dependencies)",
+    "(adapters.outbound)",
+    "(use_cases)",
+    "(ports)",
+    "(domain)",
+]
+
+[[tool.importlinter.contracts]]
+name = "O núcleo não conhece infraestrutura"
 type = "forbidden"
-source_modules = ["radar.*.domain", "radar.*.ports", "radar.*.use_cases"]
-forbidden_modules = ["fastapi", "httpx", "pymysql", "sqlalchemy", "structlog"]
-ignored_imports = ["radar.** -> radar.*.publico"]
+source_modules = [
+    "radar.modules.*.domain",
+    "radar.modules.*.ports",
+    "radar.modules.*.use_cases",
+]
+forbidden_modules = ["argon2", "fastapi", "httpx", "jwt", "pymysql", "sqlalchemy", "structlog"]
+ignored_imports = ["radar.** -> radar.modules.*.publico"]
 unmatched_ignored_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+name = "main liga os módulos, e shared não conhece nenhum deles"
+type = "layers"
+layers = ["radar.main", "radar.modules", "radar.shared"]
 
 [tool.ruff.format]
 quote-style = "double"

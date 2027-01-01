@@ -340,9 +340,9 @@ def test_release_so_revisa_o_que_foi_feito_nela(repositorio):
     repositorio.commitar("src/radar/alertas/domain.py")
     repositorio.git("switch", "--quiet", "--create", "release/0.1.0")
     assert repositorio.preparar("release/0.1.0", "main")["frentes"] == []
-    repositorio.commitar("src/radar/comum/versao.py")
+    repositorio.commitar("src/radar/shared/versao.py")
     assert repositorio.preparar("release/0.1.0", "main")["arquivos"] == [
-        "src/radar/comum/versao.py"
+        "src/radar/shared/versao.py"
     ]
 
 
