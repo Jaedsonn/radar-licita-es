@@ -105,11 +105,11 @@ flowchart LR
 | `participacao` | Quadro, tarefas, certidões e lembretes | `participacoes`, `participacao_tarefas`, `certidoes`, `agendamentos` | organização |
 | `notificacao` | E-mail e webhooks de saída | `notificacoes`, `webhook_destinos`, `webhook_entregas` | organização |
 | `precos` | Valores homologados e resumos | `item_resultados`, `precos_mensais` | global |
-| `comum` | Outbox, streams, relógio e normalizador de texto | `outbox` | — |
+| `shared` | Outbox, streams, relógio e normalizador de texto | `outbox` | — |
 
-São 28 tabelas. O código de cada módulo fica em `src/radar/<modulo>/`, com portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/`, `api.py` (rotas HTTP) e `publico.py` (o que os outros módulos podem usar).
+São 28 tabelas. O código de cada módulo fica em `src/radar/modules/<modulo>/`, com portas e adaptadores: `domain.py`, `ports.py`, `use_cases/`, `adapters/inbound/` (quem chama o módulo, como as rotas HTTP), `adapters/outbound/` (quem o módulo chama, como o MySQL), `dependencies.py` (monta os casos de uso) e `publico.py` (o que os outros módulos podem usar). `src/radar/main.py` é a entrada da `api`, e `src/radar/shared/` guarda configuração e banco. Cada módulo é criado junto com sua primeira função, e cada processo ganha seu arquivo de entrada quando existir.
 
-**Regra de fronteira:** um módulo só usa outro pelo `publico.py` dele, nunca pelas tabelas. A exceção é `comum`, que todos usam. O `import-linter` no CI reprova o import proibido, e a [revisão de PR](revisao-de-pr.md) procura o que ele não enxerga, como SQL em tabela de outro módulo. É isso que permite separar um módulo em serviço depois, se surgir motivo.
+**Regra de fronteira:** um módulo só usa outro pelo `publico.py` dele, nunca pelas tabelas. A exceção é `shared`, que todos usam. O `import-linter` no CI reprova o import proibido, e a [revisão de PR](revisao-de-pr.md) procura o que ele não enxerga, como SQL em tabela de outro módulo. É isso que permite separar um módulo em serviço depois, se surgir motivo.
 
 ### Stack
 

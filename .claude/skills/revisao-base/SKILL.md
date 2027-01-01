@@ -34,7 +34,7 @@ Cada regra traz a sua na tabela da skill dela. Use essa, porque dois PRs com o m
 
 Uma linha por achado, com o local, a regra, o problema, quando acontece e a correção:
 
-> `src/radar/coletor/adapters/pncp.py:42` 🟡 risco [DAD-07]: a chamada não tem tempo limite. Se o PNCP travar, o `coletor` para e nenhuma janela avança. Passe `timeout=30` ao cliente.
+> `src/radar/modules/coletor/adapters/outbound/pncp.py:42` 🟡 risco [DAD-07]: a chamada não tem tempo limite. Se o PNCP travar, o `coletor` para e nenhuma janela avança. Passe `timeout=30` ao cliente.
 
 O mesmo achado, longo demais:
 
@@ -63,7 +63,7 @@ Responda só com este JSON:
   "achados": [
     {
       "regra": "DAD-07",
-      "arquivo": "src/radar/coletor/adapters/pncp.py",
+      "arquivo": "src/radar/modules/coletor/adapters/outbound/pncp.py",
       "trecho": "resposta = await self._cliente.get(url)",
       "problema": "A chamada ao PNCP não tem tempo limite.",
       "quando": "Se o PNCP travar, o `coletor` para e nenhuma janela avança.",
